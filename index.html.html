@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartDesk</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .hub-card {
+      background-color: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Animated Ambient Background */
+    #ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(90px);
+      opacity: 0.28;
+      will-change: transform;
+    }
+
+    .orb-1 {
+      width: 48vw;
+      height: 48vw;
+      max-width: 560px;
+      max-height: 560px;
+      background: #0284c7;
+      top: -12%;
+      left: -10%;
+      animation: floatOrb1 18s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 44vw;
+      height: 44vw;
+      max-width: 520px;
+      max-height: 520px;
+      background: #4f46e5;
+      bottom: -15%;
+      right: -10%;
+      animation: floatOrb2 22s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 34vw;
+      height: 34vw;
+      max-width: 400px;
+      max-height: 400px;
+      background: #06b6d4;
+      top: 40%;
+      left: 35%;
+      opacity: 0.16;
+      animation: floatOrb3 26s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatOrb1 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(12vw, 10vh) scale(1.15); }
+    }
+
+    @keyframes floatOrb2 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-14vw, -8vh) scale(1.18); }
+    }
+
+    @keyframes floatOrb3 {
+      0% { transform: translate(0, 0) scale(0.95); }
+      100% { transform: translate(-8vw, 12vh) scale(1.2); }
+    }
+
+    /* Placeholder styling for contenteditable scratchpad */
+    #scratchpad:empty::before {
+      content: attr(data-placeholder);
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    /* Explicit list styles to counter Tailwind Preflight reset */
+    #scratchpad ul {
+      list-style-type: disc;
+      padding-left: 1.5rem;
+      margin: 0.25rem 0;
+    }
+    #scratchpad ol {
+      list-style-type: decimal;
+      padding-left: 1.5rem;
+      margin: 0.25rem 0;
+    }
+    #scratchpad li {
+      display: list-item;
+    }
+
+    /* Clean subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(11, 17, 32, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+
+    /* Hide native number input spinners */
+    input[type='number']::-webkit-inner-spin-button,
+    input[type='number']::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type='number'] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Animated Ambient Background -->
+  <div id="ambient-bg" class="opacity-100" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+
+  <!-- Centered Responsive Container -->
+  <main id="main-dashboard" class="w-full max-w-3xl mx-auto px-4 py-5 sm:py-8 flex flex-col gap-4 transition-opacity duration-300">
+
+    <!-- 1. Header -->
+    <header class="hub-card rounded-2xl px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xl shadow-black/30 relative z-30">
+      <div class="flex items-start sm:items-center justify-between gap-3 min-w-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Minimalist Blue Lightning Bolt SVG Badge -->
+          <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-5 h-5 text-sky-400"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M13 2L4.09 12.63a1 1 0 0 0 .77 1.64H11v7.73a.5.5 0 0 0 .88.32L20.91 11.37a1 1 0 0 0-.77-1.64H14V2.5a.5.5 0 0 0-.88-.32L13 2z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">SmartDesk</h1>
+              <span class="text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/10 text-slate-300 whitespace-nowrap">
+                Made by Keegan Ong
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400">Side-screen dashboard</p>
+          </div>
+        </div>
+
+        <!-- Mobile-positioned Action Buttons -->
+        <div class="flex sm:hidden items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            title="Zen / Focus Mode"
+            aria-label="Zen / Focus Mode"
+            class="zen-mode-trigger w-9 h-9 rounded-xl bg-white/[0.04] hover:bg-sky-500/15 border border-white/10 hover:border-sky-500/30 text-slate-300 hover:text-sky-300 flex items-center justify-center active:scale-95 transition"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button
+            id="layout-menu-btn-mobile"
+            type="button"
+            title="Customize Layout"
+            aria-label="Customize Layout"
+            aria-haspopup="true"
+            aria-expanded="false"
+            class="layout-menu-trigger w-9 h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-300 hover:text-white flex items-center justify-center active:scale-95 transition"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live 12-Hour Singapore Clock & Date + Desktop Buttons -->
+      <div class="flex items-center justify-between sm:justify-end gap-3 border-t border-white/10 pt-2.5 sm:border-t-0 sm:pt-0 shrink-0">
+        <div class="text-left sm:text-right shrink-0">
+          <div id="clock-time" class="text-2xl sm:text-3xl font-bold tracking-tight text-white tabular-nums leading-tight whitespace-nowrap shrink-0">
+            --:--:-- --
+          </div>
+          <div id="clock-date" class="text-[11px] text-slate-400 mt-0.5 whitespace-nowrap shrink-0">
+            Singapore (SGT)
+          </div>
+        </div>
+
+        <!-- Desktop Action Buttons -->
+        <div class="hidden sm:flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            title="Zen / Focus Mode (Z)"
+            aria-label="Zen / Focus Mode"
+            class="zen-mode-trigger w-9 h-9 rounded-xl bg-white/[0.04] hover:bg-sky-500/15 border border-white/10 hover:border-sky-500/30 text-slate-300 hover:text-sky-300 flex items-center justify-center active:scale-95 transition"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button
+            id="layout-menu-btn"
+            type="button"
+            title="Customize Layout"
+            aria-label="Customize Layout"
+            aria-haspopup="true"
+            aria-expanded="false"
+            class="layout-menu-trigger w-9 h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-300 hover:text-white flex items-center justify-center active:scale-95 transition"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Layout Customizer / Sorter Popover Menu -->
+      <div
+        id="layout-popover"
+        role="dialog"
+        aria-label="Customize Layout"
+        class="hidden absolute right-3 top-14 sm:right-4 sm:top-[calc(100%+0.5rem)] w-72 max-w-[calc(100%-1.5rem)] rounded-2xl bg-[#0f172a] border border-white/15 shadow-2xl shadow-black/60 p-3.5 z-50"
+      >
+        <div class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-white/[0.08]">
+          <span class="text-xs font-semibold text-white tracking-wide">Customize Widgets</span>
+          <span class="text-[10px] text-slate-400">Show / Reorder</span>
+        </div>
+
+        <!-- Tip Bubble inside Dropdown Menu -->
+        <div class="mb-2.5 px-2.5 py-1.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-[11px] text-sky-300 leading-snug">
+          Tip: You can also open this menu anytime using the button in the top-right corner.
+        </div>
+
+        <ul id="layout-list" class="flex flex-col gap-1.5"></ul>
+
+        <!-- Animated Ambient Background Toggle -->
+        <label class="mt-3 flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06] cursor-pointer select-none">
+          <span class="text-xs text-slate-200">Animated Background</span>
+          <input id="ambient-toggle" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-sky-500" />
+        </label>
+
+        <!-- Bottom Customize Button Toggle -->
+        <label class="mt-1.5 flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06] cursor-pointer select-none">
+          <span class="text-xs text-slate-200">Bottom Customize Button</span>
+          <input id="bottom-customize-toggle" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-sky-500" />
+        </label>
+
+        <button
+          id="layout-reset-btn"
+          type="button"
+          class="mt-2.5 w-full py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-[11px] font-medium text-slate-300 hover:text-white active:scale-[0.98] transition"
+        >
+          Reset Default
+        </button>
+      </div>
+    </header>
+
+    <!-- Sortable Dashboard Sections Container -->
+    <div id="dashboard-sections" class="flex flex-col gap-4">
+
+    <!-- 2. Focus Timer Card (Top, Full Width on Desktop) -->
+    <section data-section-id="focus-timer" aria-label="Focus Timer" class="hub-card rounded-2xl p-4 sm:p-5 shadow-xl shadow-black/30">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center shrink-0">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-4 h-4 text-sky-400"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
+          <h2 class="text-sm sm:text-base font-semibold text-white">Focus Timer</h2>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Screen Wake Lock Indicator Pill -->
+          <span
+            id="wakelock-indicator"
+            class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-medium text-emerald-300"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            Screen On
+          </span>
+
+          <button
+            type="button"
+            class="zen-mode-trigger px-2.5 py-1 rounded-full bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/25 text-[11px] font-medium text-sky-300 transition"
+          >
+            Zen Mode
+          </button>
+        </div>
+      </div>
+
+      <!-- Countdown Display -->
+      <div class="flex flex-col items-center justify-center py-2 sm:py-3">
+        <div
+          id="timer-display"
+          class="text-5xl sm:text-6xl font-bold tracking-tight text-white tabular-nums leading-none"
+        >
+          25:00
+        </div>
+
+        <!-- Primary Controls -->
+        <div class="flex items-center justify-center gap-2.5 mt-4 w-full max-w-xs">
+          <button
+            id="timer-toggle-btn"
+            type="button"
+            class="flex-1 py-2.5 px-5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-cyan-500/20 active:scale-[0.98] transition"
+          >
+            Start
+          </button>
+          <button
+            id="timer-reset-btn"
+            type="button"
+            class="py-2.5 px-5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 text-sm font-semibold active:scale-[0.98] transition"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Presets & Custom Duration Controls -->
+      <div class="mt-3 pt-3 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+          <button
+            type="button"
+            data-preset="15"
+            class="preset-btn px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-medium text-slate-200 transition"
+          >
+            15m
+          </button>
+          <button
+            type="button"
+            data-preset="25"
+            class="preset-btn px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-medium text-slate-200 transition"
+          >
+            25m
+          </button>
+          <button
+            type="button"
+            data-preset="45"
+            class="preset-btn px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-medium text-slate-200 transition"
+          >
+            45m
+          </button>
+          <button
+            type="button"
+            data-preset="5"
+            class="preset-btn px-2.5 py-1.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/25 text-xs font-medium text-sky-300 transition"
+          >
+            5m Break
+          </button>
+        </div>
+
+        <!-- Custom Input (- / + 5 min steps) -->
+        <div class="flex items-center justify-center sm:justify-end gap-1.5">
+          <button
+            id="timer-minus-btn"
+            type="button"
+            aria-label="Decrease duration by 5 minutes"
+            class="w-8 h-8 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-200 font-semibold text-sm flex items-center justify-center active:scale-95 transition"
+          >
+            -
+          </button>
+          <div class="flex items-center bg-[#0b1120] border border-white/10 rounded-lg px-2 h-8">
+            <input
+              id="timer-custom-input"
+              type="number"
+              min="1"
+              max="180"
+              value="25"
+              aria-label="Custom focus duration in minutes"
+              class="w-10 bg-transparent text-center text-xs font-semibold text-white outline-none tabular-nums"
+            />
+            <span class="text-[11px] text-slate-400">m</span>
+          </div>
+          <button
+            id="timer-plus-btn"
+            type="button"
+            aria-label="Increase duration by 5 minutes"
+            class="w-8 h-8 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-200 font-semibold text-sm flex items-center justify-center active:scale-95 transition"
+          >
+            +
+          </button>
+          <button
+            id="timer-apply-btn"
+            type="button"
+            class="h-8 px-3 rounded-lg bg-white/[0.06] hover:bg-sky-500/90 border border-white/10 hover:border-sky-400/50 text-xs font-semibold text-slate-200 hover:text-white transition"
+          >
+            Apply
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Gemini Quick-Access Card -->
+    <section data-section-id="gemini" aria-label="Gemini Quick Access" class="hub-card rounded-2xl p-4 sm:p-5 shadow-xl shadow-black/30">
+      <div class="flex flex-wrap items-center gap-2.5 mb-3">
+        <!-- Minimalist, Backgroundless 4-Point Sparkle SVG -->
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="w-5 h-5 text-sky-400 shrink-0"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M12 2C12 7.5 16.5 12 22 12C16.5 12 12 16.5 12 22C12 16.5 7.5 12 2 12C7.5 12 12 7.5 12 2Z" />
+        </svg>
+        <h2 class="text-sm sm:text-base font-semibold text-white">Gemini</h2>
+        <span class="text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/10 text-slate-300">
+          Copies prompt on send
+        </span>
+      </div>
+
+      <form id="gemini-form" class="flex items-center gap-2">
+        <input
+          id="gemini-input"
+          type="text"
+          placeholder="Ask Gemini..."
+          autocomplete="off"
+          class="flex-1 min-w-0 bg-[#0b1120] border border-white/10 focus:border-sky-500/60 focus:ring-1 focus:ring-sky-500/40 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 outline-none transition"
+        />
+        <button
+          type="submit"
+          class="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-sm font-semibold shadow-lg shadow-cyan-500/20 active:scale-[0.98] transition"
+        >
+          <span>Send</span>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="w-4 h-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </form>
+    </section>
+
+    <!-- 4. Remote Desktop Card -->
+    <section data-section-id="remote-desktop" aria-label="Remote Desktop" class="hub-card rounded-2xl p-4 sm:p-5 shadow-xl shadow-black/30">
+      <div class="flex flex-wrap items-center gap-2.5 mb-3.5">
+        <div class="w-8 h-8 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center shrink-0">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="w-4 h-4 text-sky-400"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+        </div>
+        <h2 class="text-sm sm:text-base font-semibold text-white">Remote Desktop</h2>
+        <span class="text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/10 text-slate-300">
+          Access your PC remotely
+        </span>
+      </div>
+
+      <a
+        href="https://remotedesktop.google.com/access"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-sm px-5 py-3 rounded-xl shadow-lg shadow-cyan-500/20 active:scale-[0.98] transition"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="w-4 h-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+        <span>Show Me My Desktop</span>
+      </a>
+    </section>
+
+    <!-- Google Home Card -->
+    <section data-section-id="google-home" aria-label="Google Home" class="hub-card rounded-2xl p-4 sm:p-5 shadow-xl shadow-black/30">
+      <div class="flex flex-wrap items-center gap-2.5 mb-3.5">
+        <div class="w-8 h-8 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center shrink-0">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="w-4 h-4 text-sky-400"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"></path>
+            <path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"></path>
+          </svg>
+        </div>
+        <h2 class="text-sm sm:text-base font-semibold text-white">Google Home</h2>
+        <span class="text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/10 text-slate-300">
+          Shortcut to your Google Home
+        </span>
+      </div>
+
+      <a
+        href="https://home.google.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-sm px-5 py-3 rounded-xl shadow-lg shadow-cyan-500/20 active:scale-[0.98] transition"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="w-4 h-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+        <span>Open Google Home</span>
+      </a>
+    </section>
+
+    <!-- Quick Links Bar (Customizable Links) -->
+    <nav data-section-id="quick-links" aria-label="Quick Links" class="hub-card rounded-2xl p-3 shadow-xl shadow-black/30">
+      <div class="flex items-center justify-between mb-2 px-1">
+        <span class="text-xs font-semibold text-slate-300">Quick Links</span>
+        <button
+          id="edit-links-btn"
+          type="button"
+          class="text-[11px] font-medium text-sky-400 hover:text-sky-300 transition"
+        >
+          Edit Links
+        </button>
+      </div>
+      <div id="quick-links-grid" class="grid grid-cols-5 gap-2"></div>
+    </nav>
+
+    <!-- 5. Notepad Card -->
+    <section data-section-id="notepad" aria-label="Notepad" class="hub-card rounded-2xl p-4 sm:p-5 shadow-xl shadow-black/30 flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-4 h-4 text-amber-400"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+              <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+          </div>
+          <h2 class="text-sm sm:text-base font-semibold text-white">Notepad</h2>
+        </div>
+        <span id="note-status" class="text-[11px] text-slate-400">Saved</span>
+      </div>
+
+      <!-- Single Rounded Pill Formatting Toolbar -->
+      <div class="flex flex-row flex-nowrap items-center gap-1 mb-3 px-2 py-1.5 rounded-2xl bg-[#0b1120] border border-white/[0.08] overflow-x-auto">
+        <button type="button" data-cmd="bold" title="Bold" aria-label="Bold" onmousedown="event.preventDefault()" class="fmt-btn shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/[0.08] active:scale-95 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path></svg>
+        </button>
+        <button type="button" data-cmd="italic" title="Italic" aria-label="Italic" onmousedown="event.preventDefault()" class="fmt-btn shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/[0.08] active:scale-95 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg>
+        </button>
+        <button type="button" data-cmd="underline" title="Underline" aria-label="Underline" onmousedown="event.preventDefault()" class="fmt-btn shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/[0.08] active:scale-95 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v7a6 6 0 0 0 6 6 6 6 0 0 0 6-6V3"></path><line x1="4" y1="21" x2="20" y2="21"></line></svg>
+        </button>
+        <div class="w-px h-5 bg-white/10 mx-0.5 shrink-0"></div>
+        <button type="button" data-cmd="insertUnorderedList" title="Bullet List" aria-label="Bullet List" onmousedown="event.preventDefault()" class="fmt-btn shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/[0.08] active:scale-95 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="9" y1="6" x2="20" y2="6"></line><line x1="9" y1="12" x2="20" y2="12"></line><line x1="9" y1="18" x2="20" y2="18"></line><circle cx="4" cy="6" r="1" fill="currentColor"></circle><circle cx="4" cy="12" r="1" fill="currentColor"></circle><circle cx="4" cy="18" r="1" fill="currentColor"></circle></svg>
+        </button>
+        <button type="button" data-cmd="insertOrderedList" title="Numbered List" aria-label="Numbered List" onmousedown="event.preventDefault()" class="fmt-btn shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/[0.08] active:scale-95 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" y1="6" x2="21" y2="6"></line><line x1="10" y1="12" x2="21" y2="12"></line><line x1="10" y1="18" x2="21" y2="18"></line><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
+        </button>
+        <div class="w-px h-5 bg-white/10 mx-0.5 shrink-0"></div>
+        <button type="button" data-cmd="removeFormat" title="Clear Formatting" aria-label="Clear Formatting" onmousedown="event.preventDefault()" class="fmt-btn shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/[0.08] active:scale-95 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h11v3"></path><line x1="9.5" y1="4" x2="7.5" y2="18"></line><line x1="4.5" y1="18" x2="10.5" y2="18"></line><line x1="15" y1="14" x2="20" y2="19"></line><line x1="20" y1="14" x2="15" y2="19"></line></svg>
+        </button>
+        <button id="clear-note-btn" type="button" title="Clear Notes" aria-label="Clear Notes" onmousedown="event.preventDefault()" class="ml-auto shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 active:scale-95 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+        </button>
+      </div>
+
+      <!-- Editable Scratchpad -->
+      <div
+        id="scratchpad"
+        contenteditable="true"
+        data-placeholder="Type your notes here..."
+        class="w-full min-h-[160px] max-h-[320px] overflow-y-auto bg-[#0b1120] border border-white/[0.08] focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/30 rounded-xl p-3.5 text-sm text-slate-100 outline-none leading-relaxed"
+      ></div>
+    </section>
+
+    </div>
+
+    <!-- Bottom Customize Layout Button (Toggleable from Dropdown Menu) -->
+    <div id="bottom-customize-wrap" class="flex justify-center pt-1 pb-2">
+      <button
+        id="bottom-customize-btn"
+        type="button"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.06] hover:bg-sky-500/15 border border-white/15 hover:border-sky-500/40 text-xs font-medium text-slate-200 hover:text-sky-300 shadow-lg shadow-black/20 active:scale-95 transition"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="21" x2="4" y2="14"></line>
+          <line x1="4" y1="10" x2="4" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12" y2="3"></line>
+          <line x1="20" y1="21" x2="20" y2="16"></line>
+          <line x1="20" y1="12" x2="20" y2="3"></line>
+          <line x1="1" y1="14" x2="7" y2="14"></line>
+          <line x1="9" y1="8" x2="15" y2="8"></line>
+          <line x1="17" y1="16" x2="23" y2="16"></line>
+        </svg>
+        <span>Customize Layout</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- Minimal Zen / Focus Mode Overlay -->
+  <div
+    id="zen-overlay"
+    class="hidden fixed inset-0 z-40 flex flex-col items-center justify-center px-6 py-10 bg-[#0b1120]/70 backdrop-blur-sm"
+  >
+    <!-- Top Right Subtle Controls -->
+    <div class="absolute top-5 right-5 flex items-center gap-2 opacity-60 hover:opacity-100 transition">
+      <button
+        id="zen-ambient-btn"
+        type="button"
+        title="Toggle Animated Background"
+        class="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-slate-200 transition"
+      >
+        Glow: On
+      </button>
+      <button
+        id="zen-exit-btn"
+        type="button"
+        class="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-slate-200 transition"
+      >
+        Exit Zen
+      </button>
+    </div>
+
+    <div id="zen-clock" class="text-sm sm:text-base font-medium text-slate-400 tracking-wide mb-3 tabular-nums">
+      --:-- --
+    </div>
+
+    <div id="zen-timer-display" class="text-7xl sm:text-9xl font-bold tracking-tight text-white tabular-nums leading-none drop-shadow-2xl">
+      25:00
+    </div>
+
+    <div class="flex items-center gap-3 mt-10 opacity-70 hover:opacity-100 transition">
+      <button
+        id="zen-toggle-btn"
+        type="button"
+        class="px-7 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-cyan-500/20 active:scale-[0.98] transition"
+      >
+        Start
+      </button>
+      <button
+        id="zen-reset-btn"
+        type="button"
+        class="px-5 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 text-sm font-semibold active:scale-[0.98] transition"
+      >
+        Reset
+      </button>
+    </div>
+  </div>
+
+  <!-- Edit Quick Links Modal -->
+  <div
+    id="links-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Edit Quick Links"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+  >
+    <div class="w-full max-w-md rounded-2xl bg-[#0f172a] border border-white/15 shadow-2xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm font-semibold text-white">Edit Quick Links</h3>
+        <button id="links-modal-close" type="button" class="text-slate-400 hover:text-white text-lg leading-none" aria-label="Close">&times;</button>
+      </div>
+      <div id="links-editor-list" class="flex flex-col gap-2.5 max-h-[55vh] overflow-y-auto pr-1"></div>
+      <div class="flex items-center gap-2 mt-4 pt-3 border-t border-white/10">
+        <button
+          id="links-reset-btn"
+          type="button"
+          class="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-300 transition"
+        >
+          Reset
+        </button>
+        <button
+          id="links-save-btn"
+          type="button"
+          class="ml-auto px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white text-xs font-semibold transition"
+        >
+          Save Links
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-800/95 border border-white/15 text-slate-100 text-xs font-medium shadow-2xl shadow-black/50 opacity-0 pointer-events-none transition-opacity duration-200"
+  ></div>
+
+  <script>
+    // ============================================================
+    // 1. Live 12-Hour Singapore Clock
+    // ============================================================
+    (function initSingaporeClock() {
+      const clockTimeEl = document.getElementById('clock-time');
+      const clockDateEl = document.getElementById('clock-date');
+      const zenClockEl = document.getElementById('zen-clock');
+
+      function updateClock() {
+        try {
+          const now = new Date();
+          const timeStr = new Intl.DateTimeFormat('en-SG', {
+            timeZone: 'Asia/Singapore',
+            hour: 'numeric',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true,
+          }).format(now).toUpperCase();
+
+          const dateStr = new Intl.DateTimeFormat('en-SG', {
+            timeZone: 'Asia/Singapore',
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          }).format(now);
+
+          if (clockTimeEl) clockTimeEl.textContent = timeStr;
+          if (clockDateEl) clockDateEl.textContent = dateStr;
+          if (zenClockEl) zenClockEl.textContent = timeStr;
+        } catch (_) {}
+      }
+
+      updateClock();
+      setInterval(updateClock, 1000);
+    })();
+
+    (function () {
+      // ============================================================
+      // Safe Storage Utility (handles sandboxed iframes gracefully)
+      // ============================================================
+      const memoryStorage = {};
+      function storageGet(key) {
+        try {
+          return localStorage.getItem(key);
+        } catch (_) {
+          return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+        }
+      }
+
+      function storageSet(key, value) {
+        memoryStorage[key] = value;
+        try {
+          localStorage.setItem(key, value);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      // ============================================================
+      // Toast Notification Utility
+      // ============================================================
+      const toastEl = document.getElementById('toast');
+      let toastTimeout = null;
+
+      function showToast(message) {
+        if (!toastEl) return;
+        toastEl.textContent = message;
+        toastEl.classList.remove('opacity-0', 'pointer-events-none');
+        toastEl.classList.add('opacity-100');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastEl.classList.remove('opacity-100');
+          toastEl.classList.add('opacity-0', 'pointer-events-none');
+        }, 2400);
+      }
+
+      // ============================================================
+      // 2. Animated Background Controls
+      // ============================================================
+      const AMBIENT_KEY = 'devicehub_ambient_v1';
+      const ambientBg = document.getElementById('ambient-bg');
+      const ambientToggle = document.getElementById('ambient-toggle');
+      const zenAmbientBtn = document.getElementById('zen-ambient-btn');
+
+      let ambientEnabled = storageGet(AMBIENT_KEY) !== 'false';
+
+      function applyAmbientState() {
+        if (ambientBg) {
+          ambientBg.style.opacity = ambientEnabled ? '1' : '0';
+        }
+        if (ambientToggle) ambientToggle.checked = ambientEnabled;
+        if (zenAmbientBtn) zenAmbientBtn.textContent = ambientEnabled ? 'Glow: On' : 'Glow: Off';
+      }
+
+      function setAmbient(enabled) {
+        ambientEnabled = !!enabled;
+        storageSet(AMBIENT_KEY, String(ambientEnabled));
+        applyAmbientState();
+      }
+
+      if (ambientToggle) {
+        ambientToggle.addEventListener('change', () => setAmbient(ambientToggle.checked));
+      }
+      if (zenAmbientBtn) {
+        zenAmbientBtn.addEventListener('click', () => setAmbient(!ambientEnabled));
+      }
+      applyAmbientState();
+
+      // ============================================================
+      // 3. Focus Timer + Zen Mode + Screen Wake Lock
+      // ============================================================
+      const TIMER_DURATION_KEY = 'devicehub_timer_minutes';
+      const timerDisplay = document.getElementById('timer-display');
+      const timerToggleBtn = document.getElementById('timer-toggle-btn');
+      const timerResetBtn = document.getElementById('timer-reset-btn');
+      const timerMinusBtn = document.getElementById('timer-minus-btn');
+      const timerPlusBtn = document.getElementById('timer-plus-btn');
+      const timerCustomInput = document.getElementById('timer-custom-input');
+      const timerApplyBtn = document.getElementById('timer-apply-btn');
+      const presetButtons = document.querySelectorAll('.preset-btn');
+      const wakeLockIndicator = document.getElementById('wakelock-indicator');
+
+      const zenOverlay = document.getElementById('zen-overlay');
+      const zenTimerDisplay = document.getElementById('zen-timer-display');
+      const zenToggleBtn = document.getElementById('zen-toggle-btn');
+      const zenResetBtn = document.getElementById('zen-reset-btn');
+      const zenExitBtn = document.getElementById('zen-exit-btn');
+      const zenTriggers = document.querySelectorAll('.zen-mode-trigger');
+      const mainDashboard = document.getElementById('main-dashboard');
+
+      let savedMinutes = parseInt(storageGet(TIMER_DURATION_KEY) || '25', 10);
+      if (isNaN(savedMinutes) || savedMinutes < 1 || savedMinutes > 180) savedMinutes = 25;
+
+      let totalSeconds = savedMinutes * 60;
+      let remainingSeconds = totalSeconds;
+      let timerInterval = null;
+      let isRunning = false;
+      let wakeLock = null;
+      let audioCtx = null;
+
+      function unlockAudio() {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (_) {}
+      }
+
+      function playTimerChime() {
+        try {
+          unlockAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            const startTime = now + i * 0.18;
+            osc.frequency.setValueAtTime(freq, startTime);
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.18, startTime + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.9);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(startTime);
+            osc.stop(startTime + 0.95);
+          });
+        } catch (_) {}
+      }
+
+      function formatTime(secs) {
+        const m = String(Math.floor(secs / 60)).padStart(2, '0');
+        const s = String(secs % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function updateTimerUI() {
+        const formatted = formatTime(remainingSeconds);
+        const label = isRunning ? 'Pause' : 'Start';
+        if (timerDisplay) timerDisplay.textContent = formatted;
+        if (timerToggleBtn) timerToggleBtn.textContent = label;
+        if (zenTimerDisplay) zenTimerDisplay.textContent = formatted;
+        if (zenToggleBtn) zenToggleBtn.textContent = label;
+      }
+
+      function startTimer() {
+        if (isRunning) return;
+        unlockAudio();
+        if (remainingSeconds <= 0) remainingSeconds = totalSeconds;
+        isRunning = true;
+        requestWakeLock();
+        updateTimerUI();
+
+        timerInterval = setInterval(() => {
+          remainingSeconds -= 1;
+          if (remainingSeconds <= 0) {
+            remainingSeconds = 0;
+            playTimerChime();
+            stopTimer();
+            showToast('Focus session complete!');
+          } else {
+            updateTimerUI();
+          }
+        }, 1000);
+      }
+
+      function stopTimer() {
+        isRunning = false;
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        releaseWakeLock();
+        updateTimerUI();
+      }
+
+      function resetTimer() {
+        stopTimer();
+        remainingSeconds = totalSeconds;
+        updateTimerUI();
+      }
+
+      function clampMinutes(val) {
+        const n = parseInt(val, 10);
+        if (isNaN(n)) return 25;
+        return Math.max(1, Math.min(180, n));
+      }
+
+      function setDuration(minutes) {
+        const clamped = clampMinutes(minutes);
+        savedMinutes = clamped;
+        totalSeconds = clamped * 60;
+        remainingSeconds = totalSeconds;
+        if (timerCustomInput) timerCustomInput.value = clamped;
+        storageSet(TIMER_DURATION_KEY, String(clamped));
+        if (isRunning) stopTimer();
+        else updateTimerUI();
+      }
+
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator) {
+            wakeLock = await navigator.wakeLock.request('screen');
+            if (wakeLockIndicator) {
+              wakeLockIndicator.classList.remove('hidden');
+              wakeLockIndicator.classList.add('inline-flex');
+            }
+            wakeLock.addEventListener('release', () => {
+              if (wakeLockIndicator) {
+                wakeLockIndicator.classList.add('hidden');
+                wakeLockIndicator.classList.remove('inline-flex');
+              }
+            });
+          }
+        } catch (_) {}
+      }
+
+      async function releaseWakeLock() {
+        try {
+          if (wakeLock) {
+            await wakeLock.release();
+            wakeLock = null;
+          }
+        } catch (_) {}
+        if (wakeLockIndicator) {
+          wakeLockIndicator.classList.add('hidden');
+          wakeLockIndicator.classList.remove('inline-flex');
+        }
+      }
+
+      function openZenMode() {
+        if (zenOverlay) zenOverlay.classList.remove('hidden');
+        if (mainDashboard) mainDashboard.classList.add('opacity-0', 'pointer-events-none');
+      }
+
+      function closeZenMode() {
+        if (zenOverlay) zenOverlay.classList.add('hidden');
+        if (mainDashboard) mainDashboard.classList.remove('opacity-0', 'pointer-events-none');
+      }
+
+      zenTriggers.forEach((btn) => btn.addEventListener('click', openZenMode));
+      if (zenExitBtn) zenExitBtn.addEventListener('click', closeZenMode);
+      if (zenToggleBtn) zenToggleBtn.addEventListener('click', () => (isRunning ? stopTimer() : startTimer()));
+      if (zenResetBtn) zenResetBtn.addEventListener('click', resetTimer);
+
+      if (timerToggleBtn) timerToggleBtn.addEventListener('click', () => (isRunning ? stopTimer() : startTimer()));
+      if (timerResetBtn) timerResetBtn.addEventListener('click', resetTimer);
+      if (timerMinusBtn) {
+        timerMinusBtn.addEventListener('click', () => {
+          if (timerCustomInput) timerCustomInput.value = clampMinutes((parseInt(timerCustomInput.value || '25', 10) || 25) - 5);
+        });
+      }
+      if (timerPlusBtn) {
+        timerPlusBtn.addEventListener('click', () => {
+          if (timerCustomInput) timerCustomInput.value = clampMinutes((parseInt(timerCustomInput.value || '25', 10) || 25) + 5);
+        });
+      }
+      if (timerApplyBtn) {
+        timerApplyBtn.addEventListener('click', () => {
+          setDuration(timerCustomInput?.value || 25);
+          showToast(`Timer set to ${savedMinutes}m`);
+        });
+      }
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setDuration(parseInt(btn.getAttribute('data-preset') || '25', 10)));
+      });
+
+      if (timerCustomInput) timerCustomInput.value = savedMinutes;
+      updateTimerUI();
+
+      // ============================================================
+      // 4. Gemini Quick-Access Bar
+      // ============================================================
+      const geminiForm = document.getElementById('gemini-form');
+      const geminiInput = document.getElementById('gemini-input');
+
+      if (geminiForm && geminiInput) {
+        geminiForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const prompt = geminiInput.value.trim();
+          if (prompt) {
+            try {
+              const temp = document.createElement('textarea');
+              temp.value = prompt;
+              document.body.appendChild(temp);
+              temp.select();
+              document.execCommand('copy');
+              document.body.removeChild(temp);
+              showToast('Prompt copied! Paste it in Gemini.');
+            } catch (_) {
+              showToast('Opening Gemini...');
+            }
+          }
+          window.open('https://gemini.google.com/', '_blank', 'noopener,noreferrer');
+        });
+      }
+
+      // ============================================================
+      // 5. Customizable Quick Links
+      // ============================================================
+      const LINKS_KEY = 'devicehub_quicklinks_v1';
+      const DEFAULT_LINKS = [
+        { name: 'Gemini', url: 'https://gemini.google.com/' },
+        { name: 'Gmail', url: 'https://mail.google.com/' },
+        { name: 'Classroom', url: 'https://classroom.google.com/' },
+        { name: 'SLS', url: 'https://vle.learning.moe.edu.sg/' },
+        { name: 'YouTube', url: 'https://www.youtube.com/' },
+      ];
+
+      const quickLinksGrid = document.getElementById('quick-links-grid');
+      const editLinksBtn = document.getElementById('edit-links-btn');
+      const linksModal = document.getElementById('links-modal');
+      const linksModalClose = document.getElementById('links-modal-close');
+      const linksEditorList = document.getElementById('links-editor-list');
+      const linksSaveBtn = document.getElementById('links-save-btn');
+      const linksResetBtn = document.getElementById('links-reset-btn');
+
+      let quickLinks = DEFAULT_LINKS.map((l) => ({ ...l }));
+
+      function loadQuickLinks() {
+        try {
+          const raw = storageGet(LINKS_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === 5) {
+            quickLinks = parsed;
+          }
+        } catch (_) {}
+      }
+
+      function saveQuickLinks() {
+        try {
+          storageSet(LINKS_KEY, JSON.stringify(quickLinks));
+        } catch (_) {}
+      }
+
+      function renderQuickLinks() {
+        if (!quickLinksGrid) return;
+        quickLinksGrid.innerHTML = '';
+        quickLinks.forEach((link) => {
+          const a = document.createElement('a');
+          a.href = link.url || '#';
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.title = link.name;
+          a.className = 'h-12 sm:h-14 px-1.5 rounded-xl bg-white/[0.03] hover:bg-sky-500/15 border border-white/[0.06] hover:border-sky-500/30 flex items-center justify-center text-center text-[11px] sm:text-xs font-medium text-slate-200 hover:text-sky-300 active:scale-95 transition truncate';
+          a.textContent = link.name;
+          quickLinksGrid.appendChild(a);
+        });
+      }
+
+      function openLinksModal() {
+        if (!linksEditorList || !linksModal) return;
+        linksEditorList.innerHTML = '';
+        quickLinks.forEach((link, idx) => {
+          const row = document.createElement('div');
+          row.className = 'grid grid-cols-3 gap-2';
+          row.innerHTML = `
+            <input type="text" data-idx="${idx}" data-field="name" value="${link.name.replace(/"/g, '&quot;')}" placeholder="Name" class="col-span-1 bg-[#0b1120] border border-white/10 rounded-lg px-2.5 py-2 text-xs text-white outline-none focus:border-sky-500/60" />
+            <input type="url" data-idx="${idx}" data-field="url" value="${link.url.replace(/"/g, '&quot;')}" placeholder="https://..." class="col-span-2 bg-[#0b1120] border border-white/10 rounded-lg px-2.5 py-2 text-xs text-slate-200 outline-none focus:border-sky-500/60" />
+          `;
+          linksEditorList.appendChild(row);
+        });
+        linksModal.classList.remove('hidden');
+      }
+
+      function closeLinksModal() {
+        if (linksModal) linksModal.classList.add('hidden');
+      }
+
+      if (editLinksBtn) editLinksBtn.addEventListener('click', openLinksModal);
+      if (linksModalClose) linksModalClose.addEventListener('click', closeLinksModal);
+      if (linksSaveBtn) {
+        linksSaveBtn.addEventListener('click', () => {
+          if (!linksEditorList) return;
+          const updated = quickLinks.map((l) => ({ ...l }));
+          linksEditorList.querySelectorAll('input').forEach((input) => {
+            const idx = parseInt(input.getAttribute('data-idx'), 10);
+            const field = input.getAttribute('data-field');
+            if (!isNaN(idx) && field) {
+              updated[idx][field] = input.value.trim() || DEFAULT_LINKS[idx][field];
+            }
+          });
+          quickLinks = updated;
+          saveQuickLinks();
+          renderQuickLinks();
+          closeLinksModal();
+          showToast('Quick links updated');
+        });
+      }
+      if (linksResetBtn) {
+        linksResetBtn.addEventListener('click', () => {
+          quickLinks = DEFAULT_LINKS.map((l) => ({ ...l }));
+          saveQuickLinks();
+          renderQuickLinks();
+          openLinksModal();
+          showToast('Quick links reset');
+        });
+      }
+
+      loadQuickLinks();
+      renderQuickLinks();
+
+      // ============================================================
+      // 6. Notepad (Auto-Saving Scratchpad & Formatting Toolbar)
+      // ============================================================
+      const NOTE_STORAGE_KEY = 'devicehub_notes_v1';
+      const scratchpad = document.getElementById('scratchpad');
+      const noteStatus = document.getElementById('note-status');
+      const fmtButtons = document.querySelectorAll('.fmt-btn');
+      const clearNoteBtn = document.getElementById('clear-note-btn');
+
+      if (scratchpad) {
+        const savedNote = storageGet(NOTE_STORAGE_KEY);
+        if (savedNote) scratchpad.innerHTML = savedNote;
+
+        let saveTimeout = null;
+        function flushNoteSave() {
+          if (saveTimeout) {
+            clearTimeout(saveTimeout);
+            saveTimeout = null;
+          }
+          const ok = storageSet(NOTE_STORAGE_KEY, scratchpad.innerHTML);
+          if (noteStatus) noteStatus.textContent = ok ? 'Saved' : 'Session only';
+        }
+
+        function saveNote() {
+          if (noteStatus) noteStatus.textContent = 'Saving...';
+          if (saveTimeout) clearTimeout(saveTimeout);
+          saveTimeout = setTimeout(flushNoteSave, 250);
+        }
+
+        scratchpad.addEventListener('input', saveNote);
+        scratchpad.addEventListener('blur', flushNoteSave);
+        window.addEventListener('beforeunload', flushNoteSave);
+        window.addEventListener('pagehide', flushNoteSave);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') flushNoteSave();
+        });
+        fmtButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cmd = btn.getAttribute('data-cmd');
+            if (!cmd) return;
+            scratchpad.focus();
+            document.execCommand(cmd, false, null);
+            flushNoteSave();
+          });
+        });
+        if (clearNoteBtn) {
+          clearNoteBtn.addEventListener('click', () => {
+            scratchpad.innerHTML = '';
+            flushNoteSave();
+            showToast('Notes cleared');
+          });
+        }
+      }
+
+      // ============================================================
+      // 7. Layout Customizer / Sorter Popover
+      // ============================================================
+      const LAYOUT_KEY = 'devicehub_layout_v1';
+      const BOTTOM_BTN_KEY = 'devicehub_bottom_customize_v1';
+      const DEFAULT_SECTIONS = [
+        { id: 'focus-timer', label: 'Focus Timer', visible: true },
+        { id: 'gemini', label: 'Gemini', visible: true },
+        { id: 'remote-desktop', label: 'Remote Desktop', visible: true },
+        { id: 'google-home', label: 'Google Home', visible: true },
+        { id: 'quick-links', label: 'Quick Links', visible: true },
+        { id: 'notepad', label: 'Notepad', visible: true },
+      ];
+
+      const sectionsContainer = document.getElementById('dashboard-sections');
+      const layoutPopover = document.getElementById('layout-popover');
+      const layoutList = document.getElementById('layout-list');
+      const layoutResetBtn = document.getElementById('layout-reset-btn');
+      const layoutTriggers = document.querySelectorAll('.layout-menu-trigger');
+      const bottomCustomizeWrap = document.getElementById('bottom-customize-wrap');
+      const bottomCustomizeBtn = document.getElementById('bottom-customize-btn');
+      const bottomCustomizeToggle = document.getElementById('bottom-customize-toggle');
+
+      let layoutState = DEFAULT_SECTIONS.map((s) => ({ ...s }));
+      let bottomCustomizeVisible = storageGet(BOTTOM_BTN_KEY) !== 'false';
+
+      function applyBottomCustomizeVisibility() {
+        if (bottomCustomizeWrap) {
+          bottomCustomizeWrap.classList.toggle('hidden', !bottomCustomizeVisible);
+        }
+        if (bottomCustomizeToggle) {
+          bottomCustomizeToggle.checked = bottomCustomizeVisible;
+        }
+      }
+
+      if (bottomCustomizeToggle) {
+        bottomCustomizeToggle.addEventListener('change', () => {
+          bottomCustomizeVisible = bottomCustomizeToggle.checked;
+          storageSet(BOTTOM_BTN_KEY, String(bottomCustomizeVisible));
+          applyBottomCustomizeVisibility();
+        });
+      }
+
+      applyBottomCustomizeVisibility();
+
+      function loadLayout() {
+        try {
+          const raw = storageGet(LAYOUT_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const validIds = new Set(DEFAULT_SECTIONS.map((s) => s.id));
+            const merged = parsed.filter((s) => s && validIds.has(s.id));
+            DEFAULT_SECTIONS.forEach((def) => {
+              if (!merged.some((m) => m.id === def.id)) merged.push({ ...def });
+            });
+            layoutState = merged;
+          }
+        } catch (_) {}
+      }
+
+      function saveLayout() {
+        try {
+          storageSet(LAYOUT_KEY, JSON.stringify(layoutState));
+        } catch (_) {}
+      }
+
+      function applyLayout() {
+        if (!sectionsContainer) return;
+        layoutState.forEach((item) => {
+          const el = sectionsContainer.querySelector(`[data-section-id="${item.id}"]`);
+          if (el) {
+            el.classList.toggle('hidden', !item.visible);
+            sectionsContainer.appendChild(el);
+          }
+        });
+      }
+
+      function renderLayoutList() {
+        if (!layoutList) return;
+        layoutList.innerHTML = '';
+        layoutState.forEach((item, index) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06]';
+          li.innerHTML = `
+            <label class="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer select-none flex-1 min-w-0">
+              <input type="checkbox" ${item.visible ? 'checked' : ''} class="w-3.5 h-3.5 rounded accent-sky-500" />
+              <span class="truncate">${item.label}</span>
+            </label>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-dir="up" ${index === 0 ? 'disabled' : ''} class="w-6 h-6 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] disabled:opacity-30 text-slate-300 flex items-center justify-center text-xs transition" aria-label="Move up">▲</button>
+              <button type="button" data-dir="down" ${index === layoutState.length - 1 ? 'disabled' : ''} class="w-6 h-6 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] disabled:opacity-30 text-slate-300 flex items-center justify-center text-xs transition" aria-label="Move down">▼</button>
+            </div>
+          `;
+
+          li.querySelector('input[type="checkbox"]').addEventListener('change', (e) => {
+            item.visible = e.target.checked;
+            saveLayout();
+            applyLayout();
+          });
+
+          const upBtn = li.querySelector('[data-dir="up"]');
+          const downBtn = li.querySelector('[data-dir="down"]');
+          if (upBtn) {
+            upBtn.addEventListener('click', () => {
+              if (index <= 0) return;
+              [layoutState[index - 1], layoutState[index]] = [layoutState[index], layoutState[index - 1]];
+              saveLayout();
+              applyLayout();
+              renderLayoutList();
+            });
+          }
+          if (downBtn) {
+            downBtn.addEventListener('click', () => {
+              if (index >= layoutState.length - 1) return;
+              [layoutState[index], layoutState[index + 1]] = [layoutState[index + 1], layoutState[index]];
+              saveLayout();
+              applyLayout();
+              renderLayoutList();
+            });
+          }
+
+          layoutList.appendChild(li);
+        });
+      }
+
+      function closePopover() {
+        if (layoutPopover) layoutPopover.classList.add('hidden');
+        layoutTriggers.forEach((btn) => btn.setAttribute('aria-expanded', 'false'));
+      }
+
+      function openPopover() {
+        if (!layoutPopover) return;
+        renderLayoutList();
+        layoutPopover.classList.remove('hidden');
+        layoutTriggers.forEach((btn) => btn.setAttribute('aria-expanded', 'true'));
+      }
+
+      layoutTriggers.forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!layoutPopover) return;
+          const isHidden = layoutPopover.classList.contains('hidden');
+          if (isHidden) {
+            openPopover();
+          } else {
+            closePopover();
+          }
+        });
+      });
+
+      if (bottomCustomizeBtn) {
+        bottomCustomizeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openPopover();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      if (layoutResetBtn) {
+        layoutResetBtn.addEventListener('click', () => {
+          layoutState = DEFAULT_SECTIONS.map((s) => ({ ...s }));
+          bottomCustomizeVisible = true;
+          storageSet(BOTTOM_BTN_KEY, 'true');
+          saveLayout();
+          applyLayout();
+          applyBottomCustomizeVisibility();
+          renderLayoutList();
+          showToast('Layout reset to default');
+        });
+      }
+
+      document.addEventListener('click', (e) => {
+        if (
+          layoutPopover &&
+          !layoutPopover.classList.contains('hidden') &&
+          !layoutPopover.contains(e.target) &&
+          !Array.from(layoutTriggers).some((t) => t.contains(e.target)) &&
+          !(bottomCustomizeBtn && bottomCustomizeBtn.contains(e.target))
+        ) {
+          closePopover();
+        }
+      });
+
+      // Global Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closePopover();
+          closeLinksModal();
+          closeZenMode();
+        }
+        const activeTag = document.activeElement?.tagName;
+        const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable;
+        if (!isTyping && (e.key === 'z' || e.key === 'Z')) {
+          if (zenOverlay && zenOverlay.classList.contains('hidden')) openZenMode();
+          else closeZenMode();
+        }
+      });
+
+      loadLayout();
+      applyLayout();
+    })();
+  </script>
+</body>
+</html>
